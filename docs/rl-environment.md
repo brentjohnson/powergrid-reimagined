@@ -111,7 +111,7 @@ for agent in env.agent_iter():
 - `render_mode` — `"ansi"` or `"human"` for text rendering
 
 **Spaces:**
-- `observation_space` → `Box(0.0, 1.0, (582,), float32)` — flat normalised feature vector
+- `observation_space` → `Box(0.0, 1.0, (624,), float32)` — flat normalised feature vector
 - `action_space` → `Discrete(26)` — macro actions, see table below
 
 **Rewards:** sparse — `+1.0` to winner, `-1.0` to all others at game end; `0.0` every other step.
@@ -256,7 +256,7 @@ Three of the five now have a varied label — nominating, buying and building �
 
 The one place that is still structurally awkward is **bidding**. It is a binary "stay in at +1 or drop out", so a contested auction costs one policy call per Elektro — bidding 10 over base is 10 sequential decisions. That is a faithful model of an English auction (each call really is "am I still willing at this price?"), and the alternative was measured worse: a ±50 jump-bid range was removed for teaching large, non-strategic raises. But combined with a teacher that passes 99.7% of the time, it means contested bidding is the one skill neither imitation nor a short rollout is likely to produce, and a policy that cannot win a plant fight cannot build the capacity to close a game.
 
-## Observation encoding (dim = 582)
+## Observation encoding (dim = 624)
 
 All values are normalised and clamped to `[0, 1]`. Segments in order:
 
@@ -283,10 +283,12 @@ All values are normalised and clamped to `[0, 1]`. Segments in order:
 | Connection cost to city | 49 | `route_cost / 30` per city — cheapest Dijkstra cost to connect each city to the actor's network (`Map::connection_costs_from`); `0` for cities already owned and for an empty network |
 | Opponent fuel demand | 4 | coal/27, oil/20, gas/24, uranium/12 — total per-round fuel demand summed across every opponent's plants (hybrids split cost across gas/oil) |
 | Opponent plants | 75 | 5 opponents × 3 plant slots × (number/60, kind/6, cost/5, cities/8, capacity/10) — each opponent's rack encoded like *Self plants*. Surfaces opponents' highest plant number (the turn-order tiebreaker, and the sole determinant of order in round 1) and the per-plant kind/cost/cities the bot's denial/fuel models read |
+| End-game race | 18 | The push decision stated directly, all on one scale. Self progress `cities/trigger` + saturating deficit `min(d,6)/6`; per-opponent progress (5, section order) + min opponent deficit; self *powerable-now* `/21` (best feasible plant subset ∩ fuel, capped by cities — the quantity ranks are decided by at trigger time) + per-opponent powerable-now (5); self `last_cities_powered/21` (opponents' is in *Opponents*); powered margin `(self − max_opp + 21)/42`; can-finish-now flag + money-left-after-finishing `/500` (from the same greedy walk `BUILD_n` expands, so obs and mask agree) |
+| Per-slot market decision | 24 | 6 actual market slots × (affordable-at-min-bid, `effective_min_bid/60`, powering headroom `gain/8`, is-upgrade) — the derived Nominate facts `evaluate_plant` uses, emitted per actual slot in Nominate order so obs slot *i* and the `NOMINATE i` head line up. Slots past the current actual count stay 0 |
 
-The last three segments were added 2026-07-08 (obs 454 → 507 → 582) to close a capacity-independent information ceiling: the heuristic bot leans on all three — connection/routing cost drives its build decisions, opponent fuel demand drives its resource-market contention model, and opponent plant numbers/kinds/costs drive turn-order and denial/fuel reasoning — but the net previously couldn't see any of them (the map graph is not in `GameStateView`, and the opponent summary was a coarse count/capacity rollup with no per-plant detail). See `crates/powergrid-bot-strategy/src/encoding.rs` for the rationale.
+The last three segments above were added 2026-07-08 (obs 454 → 507 → 582) to close a capacity-independent information ceiling: the heuristic bot leans on all three — connection/routing cost drives its build decisions, opponent fuel demand drives its resource-market contention model, and opponent plant numbers/kinds/costs drive turn-order and denial/fuel reasoning — but the net previously couldn't see any of them (the map graph is not in `GameStateView`, and the opponent summary was a coarse count/capacity rollup with no per-plant detail). **End-game race** (582 → 600, 2026-08-06) and **Per-slot market decision** (600 → 624, 2026-09-01) followed the same pattern — facts the heuristic derives but the net had to reconstruct through two tanh layers from raw parts on mismatched scales (see `TRAINING-REVIEW.md` for the end-game-race design). Both are **append-only growths**: `python/scripts/migrate_policy_obs.py` zero-pads the layer-1 rows of any `PGRLPOL6`/`PGRLVAL1` `.bin` (and its golden `obs`) to the new width with bit-identical outputs, so old checkpoints are *not* invalidated — the embedded expert was migrated this way and old champions warm-start via `--init-policy-from`. See `crates/powergrid-bot-strategy/src/encoding.rs` for the rationale.
 
-The layout is defined twice and kept in sync by parity tests (`tests/test_native_bridge.py`): natively in `crates/powergrid-bot-strategy/src/encoding.rs` (`build_observation`, wrapped by `powergrid-py`) and in Python (`encoding.py::encode_observation`, which loads `assets/maps/usa.toml` and replicates the routing Dijkstra). The same applies to `CITY_IDS` and the action layout in `constants.py`. **If the default map or the layout changes, both sides must be regenerated and old checkpoints become incompatible.**
+The layout is defined twice and kept in sync by parity tests (`tests/test_native_bridge.py`): natively in `crates/powergrid-bot-strategy/src/encoding.rs` (`build_observation`, wrapped by `powergrid-py`) and in Python (`encoding.py::encode_observation`, which loads `assets/maps/usa.toml` and replicates the routing Dijkstra). The same applies to `CITY_IDS` and the action layout in `constants.py`. **An append-only growth (new features at the end) is checkpoint-safe via the zero-pad migration above; a *reordering* of the layout, or a default-map change, invalidates every checkpoint and requires regenerating both sides.**
 
 **City ownership source:** all city-ownership segments are derived from `city_owners` (`city_id → [player_id, ...]`); players carry no redundant city list.
 
