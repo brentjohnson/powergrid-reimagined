@@ -1,8 +1,9 @@
 //! Interactive inspector for the RL Expert policy network.
 //!
 //! Load a `PGRLPOL6` policy file (or use the embedded `expert.bin`), edit the
-//! 454-dim observation with labeled sliders, and watch the forward pass —
-//! input cells, both 64-wide hidden layers, and the 94 output logits — update
+//! 624-dim observation with labeled sliders, and watch the forward pass —
+//! input cells, both hidden layers (width read from the policy header; the
+//! embedded `expert.bin` is 128-wide), and the 26 macro output logits — update
 //! live. Click a node to trace its full weighted path through every layer
 //! (input → hidden1 → hidden2 → output); edge brightness is normalized
 //! per weight matrix so no single connection washes out the rest. In active-
