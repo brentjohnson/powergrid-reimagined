@@ -518,6 +518,47 @@ wide-trust-region basin escape (lr-restart failed because its steps stayed clip-
 a wider clip is the untested way to take large steps out of the basin). Dead levers (do not
 re-test) now include soups/extrapolation and gentle-lr-as-a-lever alongside the earlier list.
 
+**Wave 18 (2026-09-12) RESULT — the PERTURBATIONS won; `d4-sharp-gae` is champion.** All 8
+arms hit budget (forks of b1 @~244M → 550M; e1 from 0). Boards: **h2h** (seat 0 vs 3× frozen b1,
+200g seed 12345, par 26.5) — d1 33.0, e2 30.0, d4 29.0, d6 28.5, d3 26.5, d2/d5 25.0, e1 2.5;
+**eval** (par −0.50) — d4 −0.26, d1/d3/d5 −0.29, d2/d6/e2 −0.30, e1 −0.83; **compare vs 3× hard**
+— d4 89.0, e2 88.0, d3 87.0, d2 84.0, d1/d6 83.5, d5 81.5, e1 55.0. The 200-game h2h crowned the
+CONTROL d1 (33.0) — **seed noise**: the fresh-seed decider (seed 88888, 400g/dir) overturned it —
+on offense vs 3× b1, e2 29.2 > d4 26.2 ≈ d1 26.0, and in the challenger head-to-heads **both e2
+(28.2 vs 24.2) and d4 (28.0 vs 25.0) beat the control d1**. Unlike wave 17, plain continuation
+did NOT climb — advancing the champion now *requires* a lever. A direct e2-vs-d4 tiebreak (seed
+88888 400g + seed 55555 800g, pooled 1200g/dir) settled the top: **d4 offense 27.9 vs e2 25.5** —
+d4 beats e2 head-to-head, sign-stable across two seeds — and d4 also leads eval + compare. So
+**`d4-sharp-gae` (ent 0.015 + gae 0.98) is the wave-18 champion and new embedded Expert**
+(export staged pending the user's in-game test); **e2-wide-clip** (clip 0.3 basin escape) is the
+strong runner-up — a *crazy* arm, and the strongest anti-incumbent offense of the wave (29.2 vs
+b1) — proving the wider trust region reaches genuinely different competitive weights, not a
+reconvergence. New confirmations: **sharp-gae (ent 0.015 + gae 0.98)** is now the champion recipe;
+**vf-coef 1.0** lost a second time (dead); **from-scratch** reached only 55% vs hard / h2h 2.5
+(learns something from zero but plateaus far below the lineage — warm-start is load-bearing;
+never re-test). This is another instance of Lesson 4 (small-N/single-seed evals manufacture false
+conclusions — the decider inverted the h2h leader).
+
+**Wave 19 (2026-09-12) — exploit the wave-18 double win + two fresh crazies, configured.** NOT a
+migration wave (obs stays 624): every arm forks the wave-18 winner **d4**'s own 624 `best_model`
+@526M directly and runs to 826M (+300M full lr-anneal cycle). Fork source + eval opponent (d4 →
+`wave19-champion.bin`) + `--h2h` yardstick + new embedded Expert are all **d4**. The champion
+recipe now bakes in **ent 0.015 + gae 0.98**, repeated on every arm (a resume rebuilds all
+hyperparams from the launch's flags). **6 progress arms** (128-wide forks of d4, peered): **f1-cont**
+control; **f2-clip03** the headline stack — combine the champion (sharp-gae) with the wave-18
+runner-up (e2's wide-clip); **f3-clip04** maps the clip axis wider (0.2/0.3/0.4 bracket);
+**f4-gae99** pushes the winning horizon lever (gae 0.99); **f5-epochs6** re-confirms d6's above-par
+n-epochs; **f6-clip03-epochs6** double-stacks the two above-par non-champion levers. **2 crazy
+arms**, both SOLO (off-distribution snapshots kept out of the progress pool): **g1-reground** —
+fork d4 but bot-heavy league mix 0.25/0.15/0.60 (the *opposite* of e1's failed from-scratch
+bot-heavy): does re-grounding a STRONG converged net against the fixed hard heuristic escape the
+self-play plateau rather than overfit to its own mirror? **g2-curriculum** — fork d4 +
+`--curriculum-start 3 --curriculum-every 15000000` (trigger 3 → +2/15M → rulebook 17, then holds):
+the obs §22/§23 were built to race the end-game but no champion-line run ever trained under a
+moving trigger; does end-game distribution variety sharpen the push, judged back at the fixed
+rulebook trigger? Dead levers (do not re-test) now also include plain continuation *as a win path*
+and vf-coef 1.0.
+
 **Interpretability tooling (2026-08-26).** `analyze_policy.py` reads the Expert `.bin` and,
 numpy-only, reports what a net computes in *game terms*: an exact input→macro attribution
 Jacobian grouped by the 18 obs sections ("Build keys off self cities/plants/resources;
@@ -526,14 +567,14 @@ Nominate off the plant market + opponent cities; Buy-Nothing is strongly −by m
 warm-started, index-aligned chain). First run showed wave 14's champion mostly re-tuned
 **opponent-cities** sensitivity of Build/Nominate — i.e. opponent-aware end-game build timing.
 
-## 3.7 Current state (2026-09-06)
+## 3.7 Current state (2026-09-12)
 
-The committed Expert bot is **a3-nsteps4096** (the wave-16 winner, embedded 2026-09-01). The
-wave-17 winner **b1-champ-cont** (a3 refit to obs-624 with the §23 market features) is the new
-champion, its export staged pending the user's in-game test. The Expert plays **Phase-3
+The committed Expert bot is **b1-champ-cont** (the wave-17 winner, embedded 2026-09-06). The
+wave-18 winner **d4-sharp-gae** (b1 + the ent-0.015 + gae-0.98 lever stack) is the new champion,
+its export staged pending the user's in-game test. The Expert plays **Phase-3
 determinized MCTS-100 over macros** with this policy as prior and its exported value net for
 leaf evaluation. It is a *learned* agent, decisively the strongest in the project — it beats
-the ~50% evolved-hard champion head-to-head and every heuristic bot. Across seventeen sweep
+the ~50% evolved-hard champion head-to-head and every heuristic bot. Across eighteen sweep
 waves the single throughline is that the wins came from **training-loop hygiene, not new
 algorithms**: cross-lineage decay, the right gamma, longer rollouts at that gamma, a
 load-bearing bot anchor, population play, rigorous frozen-champion evaluation, and
