@@ -41,7 +41,7 @@ pub(super) fn determine_order_overlay(ctx: &egui::Context, gs: &GameStateView) {
                                     painter.rect_stroke(
                                         rect,
                                         2.0,
-                                        egui::Stroke::new(2.0, base),
+                                        egui::Stroke::new(2.0_f32, base),
                                         egui::StrokeKind::Outside,
                                     );
                                 } else {

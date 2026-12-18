@@ -31,7 +31,10 @@ pub fn draw_selected_city_box_highlight(painter: &Painter, rect: egui::Rect, t: 
     painter.rect_stroke(
         rect,
         4.0,
-        Stroke::new(2.0, Color32::from_rgba_unmultiplied(0, 225, 255, border_a)),
+        Stroke::new(
+            2.0_f32,
+            Color32::from_rgba_unmultiplied(0, 225, 255, border_a),
+        ),
         egui::StrokeKind::Inside,
     );
 

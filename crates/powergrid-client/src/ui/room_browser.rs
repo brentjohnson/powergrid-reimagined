@@ -91,7 +91,7 @@ pub(super) fn room_browser_screen(
                             theme::BG_WIDGET
                         })
                         .stroke(egui::Stroke::new(
-                            1.5,
+                            1.5_f32,
                             if valid {
                                 theme::NEON_CYAN
                             } else {
@@ -123,7 +123,7 @@ pub(super) fn room_browser_screen(
                             theme::BG_WIDGET
                         })
                         .stroke(egui::Stroke::new(
-                            1.5,
+                            1.5_f32,
                             if valid {
                                 theme::NEON_AMBER
                             } else {

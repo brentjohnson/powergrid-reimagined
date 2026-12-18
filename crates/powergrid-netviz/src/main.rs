@@ -705,7 +705,7 @@ impl NetViz {
                 pos,
                 r,
                 Color32::TRANSPARENT,
-                Stroke::new(2.0, Color32::YELLOW),
+                Stroke::new(2.0_f32, Color32::YELLOW),
             );
         }
 

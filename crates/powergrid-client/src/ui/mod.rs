@@ -800,7 +800,7 @@ fn bottom_info_panel(
                             egui::Color32::TRANSPARENT
                         })
                         .stroke(egui::Stroke::new(
-                            if active { 1.0 } else { 0.0 },
+                            if active { 1.0 } else { 0.0_f32 },
                             theme::NEON_CYAN,
                         )),
                     );

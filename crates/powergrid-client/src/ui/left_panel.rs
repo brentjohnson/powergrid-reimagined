@@ -56,7 +56,7 @@ fn draw_player_card(ui: &mut Ui, gs: &GameStateView, p: &Player, is_me: bool, ac
     } else {
         dim_color(player_color_to_egui(p.color))
     };
-    let border_width = if active { 2.0 } else { 1.0 };
+    let border_width = if active { 2.0 } else { 1.0_f32 };
 
     // No stroke on the Frame — stroke width would be counted in layout size.
     // The border is painted as an overlay below (size-neutral).
@@ -76,7 +76,7 @@ fn draw_player_card(ui: &mut Ui, gs: &GameStateView, p: &Player, is_me: bool, ac
                 painter.add(egui::Shape::convex_polygon(
                     crate::map_panel::house_points(center, r),
                     player_color_to_egui(p.color),
-                    egui::Stroke::new(1.5, egui::Color32::WHITE),
+                    egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
                 ));
 
                 let name_color = player_color_to_egui(p.color);

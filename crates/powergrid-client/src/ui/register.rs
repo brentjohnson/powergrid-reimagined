@@ -104,7 +104,7 @@ pub(super) fn register_screen(ctx: &egui::Context, state: &mut AppState) {
                         theme::BG_WIDGET
                     })
                     .stroke(egui::Stroke::new(
-                        1.5,
+                        1.5_f32,
                         if can_submit {
                             theme::NEON_CYAN
                         } else {

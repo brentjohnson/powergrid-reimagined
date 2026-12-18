@@ -331,7 +331,7 @@ pub fn draw(ui: &mut Ui, state: &mut AppState, game_state: &GameStateView, my_id
                 painter.rect_stroke(
                     rect,
                     4.0,
-                    Stroke::new(1.0, theme::map_city_border()),
+                    Stroke::new(1.0_f32, theme::map_city_border()),
                     egui::StrokeKind::Inside,
                 );
             }
@@ -356,7 +356,7 @@ pub fn draw(ui: &mut Ui, state: &mut AppState, game_state: &GameStateView, my_id
                 painter.rect_stroke(
                     ring_rect,
                     5.0,
-                    Stroke::new(1.5, Color32::from_rgba_unmultiplied(
+                    Stroke::new(1.5_f32, Color32::from_rgba_unmultiplied(
                         peer_color.r(),
                         peer_color.g(),
                         peer_color.b(),
@@ -390,7 +390,7 @@ pub fn draw(ui: &mut Ui, state: &mut AppState, game_state: &GameStateView, my_id
                     painter.add(egui::Shape::convex_polygon(
                         house_points(pos, city_r),
                         color,
-                        Stroke::new(2.0, Color32::WHITE),
+                        Stroke::new(2.0_f32, Color32::WHITE),
                     ));
                 } else if slot < game_state.step as usize {
                     // Available this step: electric fill+border when selected, dim outline otherwise.
@@ -398,7 +398,7 @@ pub fn draw(ui: &mut Ui, state: &mut AppState, game_state: &GameStateView, my_id
                         painter.add(egui::Shape::convex_polygon(
                             house_points(pos, city_r),
                             theme::map_slot_active_fill(),
-                            Stroke::new(2.0, theme::MAP_SLOT_ACTIVE_BORDER),
+                            Stroke::new(2.0_f32, theme::MAP_SLOT_ACTIVE_BORDER),
                         ));
                     } else {
                         let stroke_color = if is_my_build_turn {
@@ -409,7 +409,7 @@ pub fn draw(ui: &mut Ui, state: &mut AppState, game_state: &GameStateView, my_id
                         painter.add(egui::Shape::convex_polygon(
                             house_points(pos, city_r),
                             Color32::TRANSPARENT,
-                            Stroke::new(1.2, stroke_color),
+                            Stroke::new(1.2_f32, stroke_color),
                         ));
                     }
                 } else {

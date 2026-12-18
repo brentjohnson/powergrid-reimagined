@@ -111,40 +111,40 @@ pub fn apply(ctx: &egui::Context) {
     visuals.extreme_bg_color = BG_DEEP;
 
     visuals.window_corner_radius = CornerRadius::same(3);
-    visuals.window_stroke = Stroke::new(1.0, NEON_CYAN_DARK);
+    visuals.window_stroke = Stroke::new(1.0_f32, NEON_CYAN_DARK);
 
     // Non-interactive widgets (labels, separators)
     visuals.widgets.noninteractive.bg_fill = BG_PANEL;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, BORDER_PANEL);
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT_MID);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER_PANEL);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT_MID);
     visuals.widgets.noninteractive.corner_radius = CornerRadius::same(2);
 
     // Inactive (e.g. text input at rest)
     visuals.widgets.inactive.bg_fill = BG_WIDGET;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, NEON_CYAN_DARK);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT_MID);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, NEON_CYAN_DARK);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_MID);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(2);
 
     // Hovered
     visuals.widgets.hovered.bg_fill = BG_HOVER;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.5, NEON_CYAN_DIM);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5, NEON_CYAN);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.5_f32, NEON_CYAN_DIM);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, NEON_CYAN);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(2);
 
     // Active (clicked / focused)
     visuals.widgets.active.bg_fill = BG_ACTIVE;
-    visuals.widgets.active.bg_stroke = Stroke::new(2.0, NEON_CYAN);
-    visuals.widgets.active.fg_stroke = Stroke::new(2.0, Color32::WHITE);
+    visuals.widgets.active.bg_stroke = Stroke::new(2.0_f32, NEON_CYAN);
+    visuals.widgets.active.fg_stroke = Stroke::new(2.0_f32, Color32::WHITE);
     visuals.widgets.active.corner_radius = CornerRadius::same(2);
 
     // Open (dropdown open state)
     visuals.widgets.open.bg_fill = BG_HOVER;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.5, NEON_CYAN_DIM);
-    visuals.widgets.open.fg_stroke = Stroke::new(1.5, NEON_CYAN);
+    visuals.widgets.open.bg_stroke = Stroke::new(1.5_f32, NEON_CYAN_DIM);
+    visuals.widgets.open.fg_stroke = Stroke::new(1.5_f32, NEON_CYAN);
     visuals.widgets.open.corner_radius = CornerRadius::same(2);
 
     visuals.selection.bg_fill = Color32::from_rgb(0, 90, 75);
-    visuals.selection.stroke = Stroke::new(1.0, NEON_CYAN);
+    visuals.selection.stroke = Stroke::new(1.0_f32, NEON_CYAN);
 
     visuals.hyperlink_color = NEON_CYAN;
     visuals.warn_fg_color = NEON_AMBER;
@@ -178,7 +178,7 @@ pub fn apply(ctx: &egui::Context) {
 pub fn neon_frame() -> egui::Frame {
     egui::Frame::NONE
         .fill(BG_PANEL)
-        .stroke(Stroke::new(1.0, BORDER_PANEL))
+        .stroke(Stroke::new(1.0_f32, BORDER_PANEL))
         .inner_margin(egui::Margin::same(8))
         .corner_radius(CornerRadius::same(3))
 }
@@ -186,7 +186,7 @@ pub fn neon_frame() -> egui::Frame {
 pub fn neon_frame_bright() -> egui::Frame {
     egui::Frame::NONE
         .fill(BG_PANEL)
-        .stroke(Stroke::new(1.5, NEON_CYAN_DIM))
+        .stroke(Stroke::new(1.5_f32, NEON_CYAN_DIM))
         .inner_margin(egui::Margin::same(8))
         .corner_radius(CornerRadius::same(3))
 }
@@ -194,7 +194,7 @@ pub fn neon_frame_bright() -> egui::Frame {
 pub fn panel_frame(inner_margin: i8) -> egui::Frame {
     egui::Frame::NONE
         .fill(BG_DEEP)
-        .stroke(Stroke::new(1.0, NEON_CYAN_DARK))
+        .stroke(Stroke::new(1.0_f32, NEON_CYAN_DARK))
         .inner_margin(egui::Margin::same(inner_margin))
 }
 

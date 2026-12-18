@@ -54,7 +54,7 @@ pub fn draw_plant_placeholder(ui: &mut egui::Ui) -> egui::Response {
         ui.painter().rect_stroke(
             rect,
             CornerRadius::same(3),
-            Stroke::new(1.0, Color32::from_gray(40)),
+            Stroke::new(1.0_f32, Color32::from_gray(40)),
             StrokeKind::Inside,
         );
     }
@@ -120,7 +120,7 @@ fn paint_card(
         painter.rect_stroke(
             rect,
             rounding,
-            Stroke::new(1.5, theme::NEON_AMBER),
+            Stroke::new(1.5_f32, theme::NEON_AMBER),
             StrokeKind::Inside,
         );
         painter.text(
@@ -138,7 +138,12 @@ fn paint_card(
     // Background + border (resource color fill when nominated)
     let bg = if nominated { color } else { theme::BG_WIDGET };
     painter.rect_filled(rect, rounding, bg);
-    painter.rect_stroke(rect, rounding, Stroke::new(1.5, color), StrokeKind::Inside);
+    painter.rect_stroke(
+        rect,
+        rounding,
+        Stroke::new(1.5_f32, color),
+        StrokeKind::Inside,
+    );
 
     // Left number box — colored background, plant number centered
     let num_box_w = CARD_H; // square: height × height
@@ -227,7 +232,7 @@ fn paint_full_card(
         painter.rect_stroke(
             rect,
             rounding,
-            Stroke::new(1.5, theme::NEON_AMBER),
+            Stroke::new(1.5_f32, theme::NEON_AMBER),
             StrokeKind::Inside,
         );
         painter.text(
@@ -244,7 +249,12 @@ fn paint_full_card(
     let bg = if nominated { color } else { theme::BG_WIDGET };
 
     painter.rect_filled(rect, rounding, bg);
-    painter.rect_stroke(rect, rounding, Stroke::new(1.5, color), StrokeKind::Inside);
+    painter.rect_stroke(
+        rect,
+        rounding,
+        Stroke::new(1.5_f32, color),
+        StrokeKind::Inside,
+    );
 
     // ── Number badge (top-left) ───────────────────────────────────────────────
     let badge_rect = Rect::from_min_size(rect.min + Vec2::splat(PAD), Vec2::splat(BADGE_SIZE));
@@ -347,7 +357,7 @@ fn paint_full_card(
     painter.add(egui::Shape::convex_polygon(
         pts,
         Color32::TRANSPARENT,
-        Stroke::new(1.2, text_color),
+        Stroke::new(1.2_f32, text_color),
     ));
 
     // Discount badge

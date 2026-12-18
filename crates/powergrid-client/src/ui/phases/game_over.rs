@@ -76,7 +76,7 @@ pub(in crate::ui) fn game_over_overlay(ctx: &egui::Context, gs: &GameStateView) 
 
                     egui::Frame::NONE
                         .fill(theme::BG_PANEL)
-                        .stroke(egui::Stroke::new(1.0, player_egui_color))
+                        .stroke(egui::Stroke::new(1.0_f32, player_egui_color))
                         .inner_margin(egui::Margin::same(6))
                         .corner_radius(egui::CornerRadius::same(3))
                         .show(ui, |ui| {

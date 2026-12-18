@@ -762,7 +762,7 @@ impl MapEditor {
                     let mouse = ui.input(|i| i.pointer.hover_pos()).unwrap_or(fp);
                     painter.line_segment(
                         [fp, mouse],
-                        Stroke::new(1.5, Color32::from_rgba_unmultiplied(255, 220, 50, 140)),
+                        Stroke::new(1.5_f32, Color32::from_rgba_unmultiplied(255, 220, 50, 140)),
                     );
                     ui.ctx().request_repaint();
                 }

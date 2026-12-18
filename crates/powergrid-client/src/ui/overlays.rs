@@ -261,7 +261,7 @@ fn resource_market_grid(
                         painter.rect_stroke(
                             sq_rect.expand(1.5),
                             2.0,
-                            Stroke::new(1.0, *peer_color),
+                            Stroke::new(1.0_f32, *peer_color),
                             StrokeKind::Outside,
                         );
                     }
@@ -420,11 +420,11 @@ pub(super) fn city_history_graph(
 
     painter.line_segment(
         [egui::pos2(ox, oy), egui::pos2(ox, oy + h)],
-        Stroke::new(1.0, theme::TEXT_DIM),
+        Stroke::new(1.0_f32, theme::TEXT_DIM),
     );
     painter.line_segment(
         [egui::pos2(ox, oy + h), egui::pos2(ox + w, oy + h)],
-        Stroke::new(1.0, theme::TEXT_DIM),
+        Stroke::new(1.0_f32, theme::TEXT_DIM),
     );
 
     painter.text(
@@ -468,7 +468,7 @@ pub(super) fn city_history_graph(
         let x_end = (x + dash_len).min(ox + w);
         painter.line_segment(
             [egui::pos2(x, step2_y), egui::pos2(x_end, step2_y)],
-            Stroke::new(1.0, step2_color),
+            Stroke::new(1.0_f32, step2_color),
         );
         x += dash_len + gap_len;
     }
@@ -487,7 +487,7 @@ pub(super) fn city_history_graph(
         let x_end = (x + dash_len).min(ox + w);
         painter.line_segment(
             [egui::pos2(x, end_y), egui::pos2(x_end, end_y)],
-            Stroke::new(1.0, end_color),
+            Stroke::new(1.0_f32, end_color),
         );
         x += dash_len + gap_len;
     }
@@ -517,7 +517,7 @@ pub(super) fn city_history_graph(
             .collect();
 
         for pair in points.windows(2) {
-            painter.line_segment([pair[0], pair[1]], Stroke::new(2.5, color));
+            painter.line_segment([pair[0], pair[1]], Stroke::new(2.5_f32, color));
         }
 
         for pt in &points {
@@ -531,7 +531,7 @@ pub(super) fn city_history_graph(
                 let proj_y = oy + h - (proj_count as f32 / max_cities as f32) * h;
                 let proj_pt = egui::pos2(proj_x, proj_y);
                 let dim = dim_color(color);
-                painter.line_segment([last_pt, proj_pt], Stroke::new(2.5, dim));
+                painter.line_segment([last_pt, proj_pt], Stroke::new(2.5_f32, dim));
                 painter.circle_filled(proj_pt, DOT_R, dim);
             }
         }

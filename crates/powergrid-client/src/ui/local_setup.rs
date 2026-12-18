@@ -79,7 +79,7 @@ pub(super) fn local_setup_screen(ctx: &egui::Context, state: &mut AppState, acti
                                 theme::BG_WIDGET
                             })
                             .stroke(egui::Stroke::new(
-                                if selected { 2.0 } else { 1.0 },
+                                if selected { 2.0 } else { 1.0_f32 },
                                 egui_color,
                             ));
                             if ui.add(btn).clicked() {
@@ -172,7 +172,7 @@ pub(super) fn local_setup_screen(ctx: &egui::Context, state: &mut AppState, acti
                             theme::BG_WIDGET
                         })
                         .stroke(egui::Stroke::new(
-                            1.5,
+                            1.5_f32,
                             if can_start {
                                 theme::NEON_GREEN
                             } else {

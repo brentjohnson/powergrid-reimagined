@@ -28,7 +28,7 @@ pub(crate) fn resource_color(resource: Resource) -> Color32 {
 pub(super) fn neon_button(label: &str, color: Color32) -> egui::Button<'static> {
     egui::Button::new(RichText::new(label).color(color).monospace())
         .fill(theme::BG_WIDGET)
-        .stroke(egui::Stroke::new(1.0, color))
+        .stroke(egui::Stroke::new(1.0_f32, color))
 }
 
 pub(super) fn dim_color(c: Color32) -> Color32 {

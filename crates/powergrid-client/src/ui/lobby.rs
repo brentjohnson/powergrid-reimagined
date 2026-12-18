@@ -127,7 +127,7 @@ pub(super) fn lobby_screen(
                                     theme::BG_WIDGET
                                 })
                                 .stroke(egui::Stroke::new(
-                                    if selected { 2.0 } else { 1.0 },
+                                    if selected { 2.0 } else { 1.0_f32 },
                                     egui_color,
                                 ));
                                 if ui.add_enabled(available, btn).clicked() {
@@ -158,7 +158,7 @@ pub(super) fn lobby_screen(
                                     theme::BG_WIDGET
                                 })
                                 .stroke(egui::Stroke::new(
-                                    1.5,
+                                    1.5_f32,
                                     if can_join {
                                         theme::NEON_CYAN
                                     } else {
@@ -221,7 +221,7 @@ pub(super) fn lobby_screen(
                                     theme::BG_WIDGET
                                 })
                                 .stroke(egui::Stroke::new(
-                                    if selected { 2.0 } else { 1.0 },
+                                    if selected { 2.0 } else { 1.0_f32 },
                                     egui_color,
                                 ));
                                 if ui.add_enabled(available, btn).clicked() {
@@ -326,7 +326,7 @@ pub(super) fn lobby_screen(
                         theme::BG_WIDGET
                     })
                     .stroke(egui::Stroke::new(
-                        1.5,
+                        1.5_f32,
                         if enough {
                             theme::NEON_GREEN
                         } else {
