@@ -397,10 +397,41 @@ async function renderMetrics() {
 
   // Per-plant effectiveness
   container.append(el("div", { class: "card", style: "margin-top:16px" },
-    el("h3", {}, "Power plant effectiveness"),
+    el("h3", {}, "Power plant effectiveness — held at game end"),
     el("p", { class: "section-sub", style: "margin-top:-4px" },
       "Plants held at game end — how often each shows up and the average finish while holding it."),
     plantStatsTable(m.plant_stats)));
+
+  // Plant-ownership history (games recorded after plant history was added).
+  const histNote = "Only games recorded since plant-history tracking was added. " +
+    "Finish = the owner's final position; rounds held counts through the final round if never discarded.";
+  container.append(el("div", { class: "card", style: "margin-top:16px" },
+    el("h3", {}, "Plant effectiveness — ever owned"),
+    el("p", { class: "section-sub", style: "margin-top:-4px" },
+      "Every plant bought at any point in the game, including ones later discarded. " + histNote),
+    historyPlantTable(m.ever_owned_plant_stats, "ever", { keptToEnd: true })));
+
+  container.append(el("div", { class: "card", style: "margin-top:16px" },
+    el("h3", {}, "Opening plants (first three purchases)"),
+    el("p", { class: "section-sub", style: "margin-top:-4px" },
+      "Each seat's first three plant purchases, and how they fared. Kept to end = still owned when the game finished."),
+    historyPlantTable(m.opening_plant_stats, "opening", { keptToEnd: true })));
+
+  const ts = m.transitional_summary || {};
+  container.append(el("div", { class: "card", style: "margin-top:16px" },
+    el("h3", {}, "Transitional plants"),
+    el("p", { class: "section-sub", style: "margin-top:-4px" },
+      "Plants bought to replace an existing plant, then later replaced themselves — stepping stones between the opening and the end-game rack."),
+    el("div", { class: "tiles", style: "margin:0 0 12px" },
+      tile(ts.transitional_plants ?? 0, "Transitional plants"),
+      tile(num(ts.avg_per_seat, 2), "Avg per seat"),
+      tile(num(ts.winner_avg_transitional, 2), "Avg per winner"),
+      tile(num(ts.avg_price, 0), "Avg price"),
+      tile(num(ts.avg_rounds_held, 1), "Avg rounds held"),
+      tile(num(ts.avg_finish_with, 2), "Avg finish (≥1)"),
+      tile(num(ts.avg_finish_without, 2), "Avg finish (none)"),
+    ),
+    historyPlantTable(m.transitional_plant_stats, "transitional", { keptToEnd: false })));
 
   // Leaderboard
   const lbRows = m.leaderboard.length ? m.leaderboard.map((r, i) =>
@@ -709,6 +740,69 @@ function plantStatsTable(rows) {
         el("td", { class: "num" }, (100 * r.win_rate).toFixed(0) + "%"),
         el("td", { class: "num" }, num(r.avg_finish, 2)),
       ));
+    wrap.replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, body)));
+  }
+  draw();
+  return wrap;
+}
+
+// Sortable per-plant table over plant-ownership history rows
+// (PlantHistoryStat). Each table keeps its own sort state, keyed by `id`.
+const historySort = {};
+function historyPlantTable(rows, id, { keptToEnd }) {
+  if (!rows || !rows.length) return el("div", { class: "empty" }, "No plant-history data yet");
+  const cols = [
+    { key: "plant_number", label: "Plant", num: false },
+    { key: "kind", label: "Fuel", num: false },
+    { key: "capacity", label: "Powers", num: true },
+    { key: "times_owned", label: "Times owned", num: true },
+    { key: "win_rate", label: "Win rate", num: true },
+    { key: "avg_finish", label: "Avg finish", num: true },
+    { key: "avg_price", label: "Avg price", num: true },
+    { key: "avg_acquired_round", label: "Bought (rnd)", num: true },
+    { key: "avg_rounds_held", label: "Rounds held", num: true },
+  ];
+  if (keptToEnd) cols.push({ key: "kept_rate", label: "Kept to end", num: true });
+  const enriched = rows.map((r) => ({
+    ...r,
+    win_rate: r.times_owned > 0 ? r.wins / r.times_owned : 0,
+    kept_rate: r.times_owned > 0 ? r.kept_to_end / r.times_owned : 0,
+  }));
+  historySort[id] ||= { key: "plant_number", dir: 1 };
+  const wrap = el("div", { class: "table-wrap" });
+  function draw() {
+    const st = historySort[id];
+    const sorted = [...enriched].sort((a, b) => {
+      const x = a[st.key], y = b[st.key];
+      if (typeof x === "string") return x.localeCompare(y) * st.dir;
+      return ((x ?? 0) - (y ?? 0)) * st.dir;
+    });
+    const head = el("tr", {}, cols.map((c) => {
+      const arrow = st.key === c.key ? (st.dir === 1 ? " ▲" : " ▼") : "";
+      return el("th", {
+        class: "sortable" + (c.num ? " num" : ""),
+        onclick: () => {
+          if (st.key === c.key) st.dir *= -1;
+          else historySort[id] = { key: c.key, dir: c.num ? -1 : 1 };
+          draw();
+        },
+      }, c.label, el("span", { class: "arrow" }, arrow));
+    }));
+    const body = sorted.map((r) => {
+      const cells = [
+        el("td", {}, plantBadge(r.plant_number, r.kind)),
+        el("td", { class: "muted" }, kindLabel(r.kind)),
+        el("td", { class: "num" }, r.capacity),
+        el("td", { class: "num" }, r.times_owned),
+        el("td", { class: "num" }, (100 * r.win_rate).toFixed(0) + "%"),
+        el("td", { class: "num" }, num(r.avg_finish, 2)),
+        el("td", { class: "num" }, num(r.avg_price, 1)),
+        el("td", { class: "num" }, num(r.avg_acquired_round, 1)),
+        el("td", { class: "num" }, num(r.avg_rounds_held, 1)),
+      ];
+      if (keptToEnd) cells.push(el("td", { class: "num" }, (100 * r.kept_rate).toFixed(0) + "%"));
+      return el("tr", {}, cells);
+    });
     wrap.replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, body)));
   }
   draw();

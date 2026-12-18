@@ -135,6 +135,42 @@ pub struct PlantStat {
     pub avg_finish: Option<f64>,
 }
 
+/// Per-plant effectiveness over a slice of the full ownership history
+/// (`game_player_plant_history`): every plant ever owned, opening plants, or
+/// transitional plants. A plant's "finish" is its owner's finish position.
+#[derive(FromRow, Serialize)]
+pub struct PlantHistoryStat {
+    pub plant_number: i16,
+    pub kind: String,
+    pub capacity: i16,
+    pub times_owned: i64,
+    pub wins: i64,
+    pub avg_finish: Option<f64>,
+    pub avg_price: Option<f64>,
+    pub avg_acquired_round: Option<f64>,
+    /// Rounds owned: discard round − buy round, or through the final round.
+    pub avg_rounds_held: Option<f64>,
+    /// How many of `times_owned` were still held at game end.
+    pub kept_to_end: i64,
+}
+
+/// Aggregate figures for transitional plants (bought as a replacement, later
+/// replaced themselves), over seats that have plant-history rows.
+#[derive(FromRow, Serialize)]
+pub struct TransitionalSummary {
+    pub seats_tracked: i64,
+    pub transitional_plants: i64,
+    pub avg_per_seat: Option<f64>,
+    pub avg_price: Option<f64>,
+    pub avg_rounds_held: Option<f64>,
+    /// Avg finish of seats that owned at least one transitional plant.
+    pub avg_finish_with: Option<f64>,
+    /// Avg finish of seats that owned none.
+    pub avg_finish_without: Option<f64>,
+    /// Avg number of transitional plants owned by game winners.
+    pub winner_avg_transitional: Option<f64>,
+}
+
 /// Aggregated by fuel kind rather than individual plant.
 #[derive(FromRow, Serialize)]
 pub struct PlantKindStat {
@@ -196,6 +232,13 @@ pub struct Metrics {
     pub difficulty_stats: Vec<DifficultyStat>,
     pub plant_stats: Vec<PlantStat>,
     pub plant_kind_stats: Vec<PlantKindStat>,
+    /// Every plant ever owned during a game (plant-history games only).
+    pub ever_owned_plant_stats: Vec<PlantHistoryStat>,
+    /// Each seat's first three plant purchases.
+    pub opening_plant_stats: Vec<PlantHistoryStat>,
+    /// Plants that replaced a plant and were later replaced themselves.
+    pub transitional_plant_stats: Vec<PlantHistoryStat>,
+    pub transitional_summary: TransitionalSummary,
     pub color_stats: Vec<ColorStat>,
     pub turn_order_stats: Vec<TurnOrderStat>,
     pub rounds_histogram: Vec<RoundsBucket>,
@@ -517,6 +560,36 @@ impl Db {
         .fetch_all(&self.pool)
         .await?;
 
+        let ever_owned_plant_stats = self.plant_history_stats("TRUE").await?;
+        let opening_plant_stats = self.plant_history_stats("h.acquisition_order <= 3").await?;
+        let transitional_plant_stats = self.plant_history_stats(TRANSITIONAL).await?;
+
+        let transitional_summary: TransitionalSummary = sqlx::query_as(&format!(
+            "WITH trans AS ( \
+                 SELECT h.*, COALESCE(h.discarded_round, g.rounds + 1) - h.acquired_round \
+                            AS rounds_held \
+                 FROM game_player_plant_history h JOIN games g ON g.id = h.game_id \
+                 WHERE {TRANSITIONAL}), \
+             seat AS ( \
+                 SELECT h.game_id, h.finish_position, \
+                        COUNT(*) FILTER (WHERE {TRANSITIONAL}) AS n_trans \
+                 FROM game_player_plant_history h \
+                 GROUP BY h.game_id, h.finish_position) \
+             SELECT (SELECT COUNT(*) FROM seat) AS seats_tracked, \
+                    (SELECT COUNT(*) FROM trans) AS transitional_plants, \
+                    (SELECT AVG(n_trans)::float8 FROM seat) AS avg_per_seat, \
+                    (SELECT AVG(price_paid)::float8 FROM trans) AS avg_price, \
+                    (SELECT AVG(rounds_held)::float8 FROM trans) AS avg_rounds_held, \
+                    (SELECT AVG(finish_position)::float8 FROM seat WHERE n_trans > 0) \
+                        AS avg_finish_with, \
+                    (SELECT AVG(finish_position)::float8 FROM seat WHERE n_trans = 0) \
+                        AS avg_finish_without, \
+                    (SELECT AVG(n_trans)::float8 FROM seat WHERE finish_position = 1) \
+                        AS winner_avg_transitional"
+        ))
+        .fetch_one(&self.pool)
+        .await?;
+
         let color_stats: Vec<ColorStat> = sqlx::query_as(
             "SELECT color, COUNT(*) AS seats, \
                     COUNT(*) FILTER (WHERE finish_position = 1) AS wins, \
@@ -607,6 +680,10 @@ impl Db {
             difficulty_stats,
             plant_stats,
             plant_kind_stats,
+            ever_owned_plant_stats,
+            opening_plant_stats,
+            transitional_plant_stats,
+            transitional_summary,
             color_stats,
             turn_order_stats,
             rounds_histogram,
@@ -614,5 +691,37 @@ impl Db {
             finish_position_averages,
             leaderboard,
         })
+    }
+}
+
+/// SQL predicate (over `game_player_plant_history h`) selecting transitional
+/// plants: bought to replace a plant, then discarded themselves.
+const TRANSITIONAL: &str = "h.replaced_plant IS NOT NULL AND h.discarded_round IS NOT NULL";
+
+impl Db {
+    /// Per-plant effectiveness over the plant-history rows matching `filter`
+    /// (a fixed SQL predicate on alias `h` — never user input).
+    async fn plant_history_stats(
+        &self,
+        filter: &str,
+    ) -> Result<Vec<PlantHistoryStat>, sqlx::Error> {
+        sqlx::query_as(&format!(
+            "SELECT h.plant_number, MAX(h.kind) AS kind, MAX(h.capacity) AS capacity, \
+                    COUNT(*) AS times_owned, \
+                    COUNT(*) FILTER (WHERE h.finish_position = 1) AS wins, \
+                    AVG(h.finish_position)::float8 AS avg_finish, \
+                    AVG(h.price_paid)::float8 AS avg_price, \
+                    AVG(h.acquired_round)::float8 AS avg_acquired_round, \
+                    AVG(COALESCE(h.discarded_round, g.rounds + 1) - h.acquired_round)::float8 \
+                        AS avg_rounds_held, \
+                    COUNT(*) FILTER (WHERE h.discarded_round IS NULL) AS kept_to_end \
+             FROM game_player_plant_history h \
+             JOIN games g ON g.id = h.game_id \
+             WHERE {filter} \
+             GROUP BY h.plant_number \
+             ORDER BY h.plant_number"
+        ))
+        .fetch_all(&self.pool)
+        .await
     }
 }

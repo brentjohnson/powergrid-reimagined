@@ -102,6 +102,18 @@ Server-wide statistics:
 - **Fuel kinds** and a sortable **power-plant effectiveness** table — for plants
   still held at game end, how often each shows up and the average finish (and
   win rate) of seats holding it, so you can see which plants win and which lose.
+- Three sortable tables built from the full **plant-ownership history** (every
+  purchase, not just the end-game rack), each with times owned, win rate, avg
+  finish, avg price paid, avg round bought, avg rounds held:
+  - **Ever owned** — every plant bought at any point, plus the share still held
+    at the end.
+  - **Opening plants** — each seat's first three purchases, plus how often they
+    survived to the end.
+  - **Transitional plants** — plants bought to replace a plant and later
+    replaced themselves, with summary tiles (count, avg per seat, avg per
+    winner, avg price/rounds held, and avg finish of seats that did vs. didn't
+    own one). "Rounds held" runs through the final round for plants never
+    discarded.
 - Most-wins **leaderboard** (human players only).
 
 ### Recent games
@@ -139,7 +151,10 @@ finished after upgrade. The bot-difficulty, turn-order, and plant breakdowns
 only populate for games finished after migration `0003_metrics.sql`, and the
 per-seat economy figures (spend/activity totals) only after `0004_player_economy.sql`
 (older rows have NULL for those columns and are excluded from the corresponding
-charts and averages).
+charts and averages). The plant-ownership history (`game_player_plant_history`,
+migration `0005_plant_history.sql`) only exists for games finished after that
+migration; older games simply don't appear in the ever-owned / opening /
+transitional tables.
 Player list, last login, and password reset operate on the pre-existing
 `users`/`sessions` tables (with a new `last_login` column added by migration
 `0002_admin.sql`, backfilled from existing sessions).

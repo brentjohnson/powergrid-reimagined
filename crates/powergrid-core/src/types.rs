@@ -245,6 +245,24 @@ pub struct PlayerStats {
     pub spent_on_cities: u32,
 }
 
+/// One power plant a player acquired during the game, in acquisition order.
+/// Records the whole ownership lifecycle (not just plants held at the end) so
+/// metrics can analyse opening plants and transitional plants — ones that
+/// replaced a plant and were later replaced themselves. Hidden like `stats`
+/// (cleared for opponents in `GameState::view_for`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlantAcquisition {
+    pub plant: PowerPlant,
+    /// Winning bid paid at auction.
+    pub price: u32,
+    /// Round in which it was bought.
+    pub acquired_round: u32,
+    /// Number of the plant discarded to make room for this one, if any.
+    pub replaced: Option<u8>,
+    /// Round in which it was itself discarded; `None` if held to game end.
+    pub discarded_round: Option<u32>,
+}
+
 /// A player in the game.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Player {
@@ -258,6 +276,9 @@ pub struct Player {
     /// Cumulative spend/activity totals over the game (hidden info like `money`).
     #[serde(default)]
     pub stats: PlayerStats,
+    /// Every plant acquired this game, in purchase order (hidden like `stats`).
+    #[serde(default)]
+    pub plant_history: Vec<PlantAcquisition>,
 }
 
 impl Player {
@@ -271,6 +292,7 @@ impl Player {
             resources: PlayerResources::default(),
             last_cities_powered: 0,
             stats: PlayerStats::default(),
+            plant_history: Vec::new(),
         }
     }
 

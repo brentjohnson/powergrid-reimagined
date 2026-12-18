@@ -50,6 +50,28 @@ pub struct SeatReport {
     pub spent_on_cities: i32,
     /// Every plant this seat still owned at game end.
     pub plant_details: Vec<PlantReport>,
+    /// Every plant this seat ever acquired, in purchase order. Defaulted so
+    /// reports from older clients (POSTed to `/games/local`) still parse.
+    #[serde(default)]
+    pub plant_history: Vec<PlantHistoryReport>,
+}
+
+/// One plant a seat acquired at any point in the game (see
+/// `powergrid_core::types::PlantAcquisition`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlantHistoryReport {
+    /// 1-based purchase order for this seat (1..=3 are the opening plants).
+    pub acquisition_order: i16,
+    pub number: i16,
+    pub kind: String,
+    pub capacity: i16,
+    pub resource_cost: i16,
+    pub price_paid: i32,
+    pub acquired_round: i32,
+    /// Number of the plant discarded to make room for this one.
+    pub replaced_plant: Option<i16>,
+    /// Round this plant was discarded; `None` if held to game end.
+    pub discarded_round: Option<i32>,
 }
 
 /// One power plant held by a seat at game end.
@@ -84,6 +106,22 @@ pub fn build_report(session: &Session) -> GameReport {
                     resource_cost: p.cost as i16,
                 })
                 .collect();
+            let plant_history = player
+                .plant_history
+                .iter()
+                .enumerate()
+                .map(|(i, h)| PlantHistoryReport {
+                    acquisition_order: (i + 1) as i16,
+                    number: h.plant.number as i16,
+                    kind: format!("{:?}", h.plant.kind).to_lowercase(),
+                    capacity: h.plant.cities as i16,
+                    resource_cost: h.plant.cost as i16,
+                    price_paid: h.price as i32,
+                    acquired_round: h.acquired_round as i32,
+                    replaced_plant: h.replaced.map(|n| n as i16),
+                    discarded_round: h.discarded_round.map(|r| r as i32),
+                })
+                .collect();
             Some(SeatReport {
                 user_id: (!is_bot).then_some(pid),
                 player_name: player.name.clone(),
@@ -103,6 +141,7 @@ pub fn build_report(session: &Session) -> GameReport {
                 cities_bought: player.stats.cities_bought as i32,
                 spent_on_cities: player.stats.spent_on_cities as i32,
                 plant_details,
+                plant_history,
             })
         })
         .collect();

@@ -272,6 +272,7 @@ impl GameState {
                     crate::types::Player {
                         money: 0,
                         stats: crate::types::PlayerStats::default(),
+                        plant_history: Vec::new(),
                         ..p.clone()
                     }
                 }

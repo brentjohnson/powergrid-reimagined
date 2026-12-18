@@ -258,6 +258,29 @@ impl Db {
                 .execute(&mut *tx)
                 .await?;
             }
+
+            for h in &s.plant_history {
+                sqlx::query(
+                    "INSERT INTO game_player_plant_history \
+                     (game_id, finish_position, acquisition_order, plant_number, kind, \
+                      capacity, resource_cost, price_paid, acquired_round, \
+                      replaced_plant, discarded_round) \
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                )
+                .bind(game_id)
+                .bind(s.finish_position)
+                .bind(h.acquisition_order)
+                .bind(h.number)
+                .bind(&h.kind)
+                .bind(h.capacity)
+                .bind(h.resource_cost)
+                .bind(h.price_paid)
+                .bind(h.acquired_round)
+                .bind(h.replaced_plant)
+                .bind(h.discarded_round)
+                .execute(&mut *tx)
+                .await?;
+            }
         }
 
         tx.commit().await?;

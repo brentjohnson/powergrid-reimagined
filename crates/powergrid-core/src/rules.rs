@@ -493,10 +493,18 @@ fn award_plant(
     // Clear token if: bought plant was the tokened one, or refill drew a smaller plant.
     clear_discount_if_invalidated(state);
 
+    let round = state.round;
     let player = state.player_mut(winner).ok_or(ActionError::UnknownPlayer)?;
     player.money -= cost;
     player.stats.plants_bought += 1;
     player.stats.spent_on_plants += cost;
+    player.plant_history.push(PlantAcquisition {
+        plant: plant.clone(),
+        price: cost,
+        acquired_round: round,
+        replaced: None,
+        discarded_round: None,
+    });
 
     if player.plants.len() >= 3 {
         // Player already has 3 plants — pause and ask them which to discard.
@@ -561,10 +569,31 @@ fn handle_discard_plant(
         return Err(ActionError::CannotDiscardNewPlant);
     }
 
+    let round = state.round;
     let player = state.player_mut(actor).ok_or(ActionError::UnknownPlayer)?;
 
     if !player.plants.iter().any(|p| p.number == plant_number) {
         return Err(ActionError::PlantNotOwned(plant_number));
+    }
+
+    // Ownership history: close out the discarded plant and note what the new
+    // plant replaced. Entries may be missing for plants placed directly into
+    // `plants` (tests / hand-built states) — then there is nothing to update.
+    if let Some(old) = player
+        .plant_history
+        .iter_mut()
+        .rev()
+        .find(|h| h.plant.number == plant_number && h.discarded_round.is_none())
+    {
+        old.discarded_round = Some(round);
+    }
+    if let Some(new) = player
+        .plant_history
+        .iter_mut()
+        .rev()
+        .find(|h| h.plant.number == new_plant.number && h.discarded_round.is_none())
+    {
+        new.replaced = Some(plant_number);
     }
 
     // Remove the chosen plant and add the new one.
@@ -3314,6 +3343,42 @@ mod tests {
             vec![5, 14, 24],
             "plant 10 should have been discarded"
         );
+    }
+
+    /// Plant ownership history records purchase price/round and, on a
+    /// replacement, which plant was discarded and when.
+    #[test]
+    fn test_plant_history_tracks_acquisition_and_replacement() {
+        let (mut state, p1, _p2) = two_player_game();
+        apply_action(&mut state, p1, Action::StartGame).unwrap();
+        state.player_mut(p1).unwrap().money = 1000;
+
+        let mk = |number: u8| PowerPlant {
+            number,
+            kind: PlantKind::Coal,
+            cost: 2,
+            cities: 1,
+        };
+        for n in [40u8, 41, 42] {
+            state.market.actual.push(mk(n));
+            award_plant(&mut state, p1, n, n as u32, vec![], vec![]).unwrap();
+        }
+        state.round = 4;
+        state.market.actual.push(mk(43));
+        award_plant(&mut state, p1, 43, 50, vec![], vec![]).unwrap();
+        apply_action(&mut state, p1, Action::DiscardPlant { plant_number: 41 }).unwrap();
+
+        let hist = &state.player(p1).unwrap().plant_history;
+        assert_eq!(
+            hist.iter().map(|h| h.plant.number).collect::<Vec<_>>(),
+            vec![40, 41, 42, 43]
+        );
+        assert_eq!(hist[1].discarded_round, Some(4));
+        assert_eq!(hist[0].discarded_round, None);
+        assert_eq!(hist[3].replaced, Some(41));
+        assert_eq!(hist[3].price, 50);
+        assert_eq!(hist[3].acquired_round, 4);
+        assert_eq!(hist[0].replaced, None);
     }
 
     #[test]
