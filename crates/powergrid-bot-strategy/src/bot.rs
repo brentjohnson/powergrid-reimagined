@@ -6,7 +6,7 @@ use powergrid_core::{
     types::{BotDifficulty, PlayerColor, PlayerId},
 };
 use rand::rngs::SmallRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 
 use crate::policy::{MlpPolicy, ValueNet};
 use crate::profile::BotProfile;
@@ -123,7 +123,7 @@ impl Bot {
             .map(|(_, s)| ((s - max_score) / temperature).exp())
             .collect();
         let total: f32 = weights.iter().sum();
-        let mut threshold = self.rng.gen::<f32>() * total;
+        let mut threshold = self.rng.random::<f32>() * total;
         for (i, w) in weights.iter().enumerate() {
             threshold -= w;
             if threshold <= 0.0 {
@@ -135,8 +135,11 @@ impl Bot {
 
     /// Apply bid jitter with probability `profile.jitter`, adding 1..=max_jitter elektro.
     pub fn maybe_jitter(&mut self, base: u32, max_add: u8) -> u32 {
-        if self.profile.jitter > 0.0 && max_add > 0 && self.rng.gen::<f32>() < self.profile.jitter {
-            let add = self.rng.gen_range(1..=max_add) as u32;
+        if self.profile.jitter > 0.0
+            && max_add > 0
+            && self.rng.random::<f32>() < self.profile.jitter
+        {
+            let add = self.rng.random_range(1..=max_add) as u32;
             base.saturating_add(add)
         } else {
             base

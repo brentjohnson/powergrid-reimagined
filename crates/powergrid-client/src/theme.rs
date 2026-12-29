@@ -160,7 +160,7 @@ pub fn apply(ctx: &egui::Context) {
     ctx.set_visuals(visuals);
 
     // Typography: use the built-in proportional font but scaled up slightly.
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.global_style()).clone();
     style.text_styles = [
         (TextStyle::Small, FontId::new(11.0, FontFamily::Monospace)),
         (TextStyle::Body, FontId::new(13.0, FontFamily::Monospace)),
@@ -175,7 +175,7 @@ pub fn apply(ctx: &egui::Context) {
     style.spacing.item_spacing = Vec2::new(6.0, 4.0);
     style.spacing.button_padding = Vec2::new(10.0, 4.0);
     style.spacing.window_margin = egui::Margin::same(10);
-    ctx.set_style(style);
+    ctx.set_global_style(style);
 }
 
 // ---------------------------------------------------------------------------

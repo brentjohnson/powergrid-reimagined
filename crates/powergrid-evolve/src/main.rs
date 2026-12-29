@@ -223,7 +223,7 @@ fn build_opponents(cfg: &Config, reg: &ProfileRegistry) -> Vec<BotProfile> {
 /// Build the (fixed-for-this-generation) match schedule.
 fn build_schedule(cfg: &Config, gen: usize, n_opponents: usize) -> Vec<Match> {
     use rand::rngs::SmallRng;
-    use rand::{Rng, SeedableRng};
+    use rand::{RngExt, SeedableRng};
 
     let seeds_per_block = cfg.games_per_eval / cfg.seat_rotations;
     let rotation = gen / cfg.seed_block_rotate;
@@ -238,7 +238,7 @@ fn build_schedule(cfg: &Config, gen: usize, n_opponents: usize) -> Vec<Match> {
             // candidate this generation, so comparisons stay paired.
             let mut rng = SmallRng::seed_from_u64(seed ^ ((r as u64) << 32));
             let opponent_pick: Vec<usize> = (0..cfg.num_players - 1)
-                .map(|_| rng.gen_range(0..n_opponents))
+                .map(|_| rng.random_range(0..n_opponents))
                 .collect();
             schedule.push(Match {
                 seed,

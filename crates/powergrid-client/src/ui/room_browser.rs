@@ -6,13 +6,13 @@ use crate::{state::AppState, theme, ws::WsChannels};
 use super::helpers::send_lobby;
 
 pub(super) fn room_browser_screen(
-    ctx: &egui::Context,
+    root: &mut egui::Ui,
     state: &mut AppState,
     channels: Option<&WsChannels>,
 ) {
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme::BG_DEEP))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             theme::draw_backdrop(ui);
             ui.vertical_centered(|ui| {
                 ui.add_space(40.0);

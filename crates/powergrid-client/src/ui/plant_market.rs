@@ -32,7 +32,7 @@ pub(super) fn plant_market_overlay(
         Phase::Auction { .. } | Phase::DiscardPlant { .. }
     );
 
-    let resp = egui::Area::new(egui::Id::new("plant_market_overlay"))
+    let resp = egui::Area::new(egui::Id::unique("plant_market_overlay"))
         .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0, 8.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {

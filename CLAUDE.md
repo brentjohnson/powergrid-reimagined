@@ -231,7 +231,7 @@ Offline **CMA-ES tuner** for the heuristic bot's `BotProfile` weights — Phase 
 
 ### powergrid-py
 
-PyO3 extension module (Python 3.14, pyo3 0.28). Exposes the game engine to the Python RL environment without any network layer.
+PyO3 extension module (Python 3.14, pyo3 0.30). Exposes the game engine to the Python RL environment without any network layer.
 
 - `src/lib.rs` — `Game` pyclass with methods: `start(names, colors)`, `apply(actor, action_json)`, `state_json(viewer=None)` (viewer's own money included when given), `current_actor()`, `legal_move_info(actor)`, `bot_decide(actor, difficulty)`, `bot_decide_id(actor, difficulty)` (the champion heuristic's move as a **macro id** — `macro_actions::teacher_macro_id`, the imitation/DAgger label), `city_ids()`, `is_terminal()`, `winner()`, `set_end_game_cities(n)` (post-`start()` override of the end-game city trigger; the trigger is part of the observation, so policies can condition on it — used by the training curriculum), `copy()` (deep-clones the `GameState`, including the seeded RNG, into a fresh independent `Game` — used by `alphazero/`'s MCTS to fork search nodes without mutating the original).
 - Fast native methods (no JSON, numpy in/out): `observation(actor)`, `action_mask(actor)`, `apply_action_id(actor, id)`, `step_vs_bots(learner, id, difficulty)` + `advance_bots(learner, difficulty)` (fused step: opponents driven inside Rust; also returns the learner's powered-cities count for reward shaping), `load_opponent_policy(bytes)` (loads a frozen PGRLPOL6 policy snapshot; difficulty `"policy"` then drives opponents with it via persistent per-seat bots — frozen-opponent self-play, used by `train_selfplay.py`).

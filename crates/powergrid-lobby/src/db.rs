@@ -1,10 +1,9 @@
 use argon2::{
-    password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{phc::PasswordHash, PasswordHasher, PasswordVerifier},
     Argon2,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{Duration, Utc};
-use rand_core::RngCore;
 use sqlx::PgPool;
 use thiserror::Error;
 use uuid::Uuid;
@@ -38,8 +37,24 @@ pub struct AuthSession {
 
 fn generate_token() -> String {
     let mut bytes = [0u8; 32];
-    OsRng.fill_bytes(&mut bytes);
+    getrandom::fill(&mut bytes).expect("OS random number generator unavailable");
     URL_SAFE_NO_PAD.encode(bytes)
+}
+
+/// Check `password` against a stored PHC hash string.
+fn verify_password(password: &str, hash_str: &str) -> Result<(), AuthError> {
+    let parsed = PasswordHash::new(hash_str).map_err(|_| AuthError::Hash)?;
+    Argon2::default()
+        .verify_password(password.as_bytes(), &parsed)
+        .map_err(|_| AuthError::InvalidCredentials)
+}
+
+/// Argon2id-hash a password into a PHC string (fresh random salt each call).
+fn hash_password(password: &str) -> Result<String, AuthError> {
+    Argon2::default()
+        .hash_password(password.as_bytes())
+        .map(|h| h.to_string())
+        .map_err(|_| AuthError::Hash)
 }
 
 /// A finished game and its final standings, ready to persist. The per-seat
@@ -83,11 +98,7 @@ impl Db {
         password: &str,
     ) -> Result<AuthSession, AuthError> {
         let email = email.to_lowercase();
-        let salt = SaltString::generate(&mut OsRng);
-        let hash = Argon2::default()
-            .hash_password(password.as_bytes(), &salt)
-            .map_err(|_| AuthError::Hash)?
-            .to_string();
+        let hash = hash_password(password)?;
 
         let user_id: Uuid = sqlx::query_scalar(
             "INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3) RETURNING id",
@@ -133,10 +144,7 @@ impl Db {
 
         let (user_id, username, hash_str) = row.ok_or(AuthError::InvalidCredentials)?;
 
-        let parsed = PasswordHash::new(&hash_str).map_err(|_| AuthError::Hash)?;
-        Argon2::default()
-            .verify_password(password.as_bytes(), &parsed)
-            .map_err(|_| AuthError::InvalidCredentials)?;
+        verify_password(password, &hash_str)?;
 
         let token = generate_token();
         let expires_at = Utc::now() + Duration::days(30);
@@ -294,11 +302,7 @@ impl Db {
         user_id: Uuid,
         new_password: &str,
     ) -> Result<bool, AuthError> {
-        let salt = SaltString::generate(&mut OsRng);
-        let hash = Argon2::default()
-            .hash_password(new_password.as_bytes(), &salt)
-            .map_err(|_| AuthError::Hash)?
-            .to_string();
+        let hash = hash_password(new_password)?;
 
         let mut tx = self.pool.begin().await?;
         let updated = sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2")
@@ -316,5 +320,43 @@ impl Db {
             .await?;
         tx.commit().await?;
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hash written by the previous argon2 0.5 code (default Argon2id params,
+    /// fixed salt). Stored user hashes must keep verifying after upgrades.
+    const ARGON2_05_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$cG93ZXJncmlkc2FsdDA1$\
+                                  hLQtNRLHwS+dd7bEu23r7LVd1DaVqXTROZ6b1nCt1ig";
+
+    #[test]
+    fn verifies_hash_from_argon2_0_5() {
+        assert!(verify_password("correct horse battery", ARGON2_05_HASH).is_ok());
+        assert!(matches!(
+            verify_password("wrong password", ARGON2_05_HASH),
+            Err(AuthError::InvalidCredentials)
+        ));
+    }
+
+    #[test]
+    fn hash_roundtrips_with_fresh_salt() {
+        let a = hash_password("hunter22").unwrap();
+        let b = hash_password("hunter22").unwrap();
+        assert_ne!(a, b, "each hash must get its own salt");
+        assert!(verify_password("hunter22", &a).is_ok());
+        assert!(verify_password("hunter23", &a).is_err());
+    }
+
+    #[test]
+    fn tokens_are_random_and_url_safe() {
+        let (a, b) = (generate_token(), generate_token());
+        assert_ne!(a, b);
+        assert_eq!(a.len(), 43);
+        assert!(a
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
     }
 }

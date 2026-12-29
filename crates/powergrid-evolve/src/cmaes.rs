@@ -10,7 +10,7 @@
 #![allow(clippy::needless_range_loop)]
 
 use rand::rngs::SmallRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use serde::{Deserialize, Serialize};
 
 /// Serializable optimizer state (everything needed to resume a run).
@@ -128,8 +128,8 @@ impl CmaEs {
 
     /// Standard normal via Box–Muller (avoids a rand_distr dependency).
     fn randn(rng: &mut SmallRng) -> f64 {
-        let u1: f64 = rng.gen::<f64>().max(1e-12);
-        let u2: f64 = rng.gen::<f64>();
+        let u1: f64 = rng.random::<f64>().max(1e-12);
+        let u2: f64 = rng.random::<f64>();
         (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
     }
 

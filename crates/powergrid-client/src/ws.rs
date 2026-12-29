@@ -137,7 +137,7 @@ async fn ws_worker(
             tokio::select! {
                 _ = &mut shutdown_rx => return,
                 _ = keepalive.tick() => {
-                    if write.send(WsMessage::Ping(Vec::new())).await.is_err() {
+                    if write.send(WsMessage::Ping(Default::default())).await.is_err() {
                         break 'inner;
                     }
                 }
@@ -169,7 +169,7 @@ async fn ws_worker(
                 _ = tokio::time::sleep(tokio::time::Duration::from_millis(16)) => {
                     while let Ok(msg) = action_rx.try_recv() {
                         let json = serde_json::to_string(&msg).expect("serialize ClientMessage");
-                        if write.send(WsMessage::Text(json)).await.is_err() {
+                        if write.send(WsMessage::Text(json.into())).await.is_err() {
                             break 'inner;
                         }
                     }

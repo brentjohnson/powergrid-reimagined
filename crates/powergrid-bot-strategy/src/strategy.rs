@@ -7,7 +7,7 @@ use powergrid_core::{
         ResourceMarket,
     },
 };
-use rand::Rng;
+use rand::RngExt;
 use tracing::{debug, info, warn};
 
 use crate::{
@@ -76,7 +76,7 @@ pub(crate) fn decide_rl(state: &GameState, bot: &mut Bot) -> RlDecision {
     // At an auto-phase (fuel/discard) the macro mask is empty, so `choose_macro`
     // returns None and we fall through to the heuristic — same as the raw path.
     if let Some(cfg) = bot.search_config.clone() {
-        let seed = bot.rng.gen();
+        let seed = bot.rng.random();
         return match crate::search::choose_macro(
             state,
             bot.id,

@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 powergrid-core = { path = "../powergrid-core" }
 powergrid-bot-strategy = { path = "../powergrid-bot-strategy" }
-rand = { version = "0.8", features = ["small_rng"] }
+rand = "0.10"
 serde = { workspace = true }
 serde_json = { workspace = true }
-toml = "0.8"
+toml = "1"

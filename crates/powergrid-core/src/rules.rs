@@ -2,7 +2,7 @@ use crate::actions::{Action, ActionError};
 use crate::limits::MAX_PLAYER_NAME;
 use crate::state::GameState;
 use crate::types::*;
-use rand::seq::SliceRandom;
+use rand::seq::{IndexedRandom, SliceRandom};
 use rand::SeedableRng;
 
 /// Entry point: validate and apply an action from `actor`.
@@ -86,7 +86,7 @@ fn handle_start(state: &mut GameState, actor: PlayerId) -> Result<(), ActionErro
 
     let mut rng = match state.rng_seed {
         Some(seed) => rand::rngs::SmallRng::seed_from_u64(seed),
-        None => rand::rngs::SmallRng::from_entropy(),
+        None => rand::make_rng::<rand::rngs::SmallRng>(),
     };
 
     state.player_order = state.players.iter().map(|p| p.id).collect();
@@ -1123,7 +1123,7 @@ fn apply_step3_market_transition(state: &mut GameState) {
     }
     let mut rng = match state.rng_seed {
         Some(seed) => rand::rngs::SmallRng::seed_from_u64(seed),
-        None => rand::rngs::SmallRng::from_entropy(),
+        None => rand::make_rng::<rand::rngs::SmallRng>(),
     };
     state.market.deck.shuffle(&mut rng);
     state.market.in_step3 = true;

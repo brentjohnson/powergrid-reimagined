@@ -8,8 +8,8 @@ name = "powergrid_py"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.28", features = ["extension-module"] }
-numpy = "0.28"
+pyo3 = { version = "0.30", features = ["extension-module"] }
+numpy = "0.30"
 powergrid-core = { path = "../powergrid-core" }
 powergrid-bot-strategy = { path = "../powergrid-bot-strategy" }
 serde = { workspace = true }

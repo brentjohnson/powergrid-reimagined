@@ -12,7 +12,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 use tracing::warn;
 
 use crate::encoding::{N_ACTIONS, OBS_SIZE};
@@ -209,7 +209,7 @@ pub fn sample_masked(logits: &[f32], mask: &[u8], rng: &mut impl Rng) -> Option<
         .map(|(&l, &m)| if m != 0 { (l - legal_max).exp() } else { 0.0 })
         .collect();
     let total: f32 = weights.iter().sum();
-    let mut threshold = rng.gen::<f32>() * total;
+    let mut threshold = rng.random::<f32>() * total;
     for (i, w) in weights.iter().enumerate() {
         if *w == 0.0 {
             continue;

@@ -8,7 +8,7 @@ use crate::ui::helpers::{dim_color, is_active_player};
 /// DETERMINE ORDER overlay — floating top-center, always visible during the game.
 /// Shows the current round and step number, and the turn-order indicator.
 pub(super) fn determine_order_overlay(ctx: &egui::Context, gs: &GameStateView) {
-    egui::Area::new(egui::Id::new("determine_order_panel"))
+    egui::Area::new(egui::Id::unique("determine_order_panel"))
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 8.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {

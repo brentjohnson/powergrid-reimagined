@@ -46,10 +46,11 @@ pub enum UiAction {
 // ---------------------------------------------------------------------------
 
 pub fn ui_system(
-    ctx: &egui::Context,
+    root: &mut egui::Ui,
     state: &mut AppState,
     channels: Option<&WsChannels>,
 ) -> UiAction {
+    let ctx = &root.ctx().clone();
     theme::apply(ctx);
 
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -57,7 +58,7 @@ pub fn ui_system(
     }
 
     if matches!(state.screen, Screen::Game)
-        && !ctx.wants_keyboard_input()
+        && !ctx.egui_wants_keyboard_input()
         && ctx.input(|i| i.key_pressed(egui::Key::Space))
     {
         state.bottom_panel_open = !state.bottom_panel_open;
@@ -67,7 +68,7 @@ pub fn ui_system(
     // start_local_session uses; see local.rs).
     if matches!(state.screen, Screen::Game)
         && state.current_room.as_deref() == Some("local")
-        && !ctx.wants_keyboard_input()
+        && !ctx.egui_wants_keyboard_input()
         && ctx.input(|i| i.key_pressed(egui::Key::B))
     {
         state.valuation_open = !state.valuation_open;
@@ -77,22 +78,22 @@ pub fn ui_system(
 
     match state.screen {
         Screen::MainMenu => {
-            main_menu::main_menu_screen(ctx, state, &mut action);
+            main_menu::main_menu_screen(root, state, &mut action);
         }
         Screen::LocalSetup => {
-            local_setup::local_setup_screen(ctx, state, &mut action);
+            local_setup::local_setup_screen(root, state, &mut action);
         }
         Screen::Login => {
-            login::login_screen(ctx, state);
+            login::login_screen(root, state);
         }
         Screen::Register => {
-            register::register_screen(ctx, state);
+            register::register_screen(root, state);
         }
         Screen::RoomBrowser => {
-            room_browser::room_browser_screen(ctx, state, channels);
+            room_browser::room_browser_screen(root, state, channels);
         }
         Screen::Game => {
-            game_screen(ctx, state, channels);
+            game_screen(root, state, channels);
         }
     }
 
@@ -175,7 +176,7 @@ fn version_overlay(ctx: &egui::Context, state: &AppState) {
     let client_proto = powergrid_core::PROTOCOL_VERSION;
     let dim = egui::Color32::from_gray(120);
 
-    egui::Area::new(egui::Id::new("version_overlay"))
+    egui::Area::new(egui::Id::unique("version_overlay"))
         .order(egui::Order::Foreground)
         .interactable(false)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-8.0, -6.0))
@@ -213,9 +214,10 @@ fn version_overlay(ctx: &egui::Context, state: &AppState) {
 // Game screen
 // ---------------------------------------------------------------------------
 
-fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsChannels>) {
+fn game_screen(root: &mut egui::Ui, state: &mut AppState, channels: Option<&WsChannels>) {
+    let ctx = &root.ctx().clone();
     let Some(gs) = state.game_state.clone() else {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(root, |ui| {
             ui.centered_and_justified(|ui| {
                 ui.label(
                     RichText::new("● AWAITING UPLINK…")
@@ -230,7 +232,7 @@ fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsCh
     let my_id = state.my_id.unwrap_or_default();
 
     if matches!(gs.phase, Phase::Lobby) {
-        lobby::lobby_screen(ctx, state, channels, &gs, my_id);
+        lobby::lobby_screen(root, state, channels, &gs, my_id);
         return;
     }
 
@@ -242,8 +244,7 @@ fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsCh
     // Left panel: floating overlay sized to fit the player count, vertically centered.
     let content_w = compute_left_panel_width(ctx, &gs);
     let panel_natural_h = compute_left_panel_height(ctx, &gs);
-    #[allow(deprecated)]
-    let screen_h = ctx.screen_rect().height();
+    let screen_h = ctx.content_rect().height();
     let needs_scroll = panel_natural_h > screen_h - 16.0;
     let panel_outer_h = if needs_scroll {
         screen_h - 16.0
@@ -255,7 +256,7 @@ fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsCh
     // right edge = area x (8) + frame inner margin left (8) + content + frame inner margin right (8)
     state.left_panel_width = 8.0 + 16.0 + content_w;
 
-    egui::Area::new(egui::Id::new("player_panel"))
+    egui::Area::new(egui::Id::unique("player_panel"))
         .fixed_pos(egui::pos2(8.0, y_top))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -281,7 +282,7 @@ fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsCh
                 .fill(theme::BG_MAP)
                 .inner_margin(egui::Margin::same(0)),
         )
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             crate::map_panel::draw(ui, state, &gs, my_id);
         });
 
@@ -319,11 +320,10 @@ fn game_screen(ctx: &egui::Context, state: &mut AppState, channels: Option<&WsCh
 /// `state.plant_market_bottom`/`FLOAT_GAP`). Opens the panel, which then drops
 /// down from this same corner.
 fn info_panel_toggle(ctx: &egui::Context, state: &mut AppState) {
-    #[allow(deprecated)]
-    let x = ctx.screen_rect().right() - CORNER_MARGIN;
+    let x = ctx.content_rect().right() - CORNER_MARGIN;
     let y = state.plant_market_bottom + FLOAT_GAP;
 
-    egui::Area::new(egui::Id::new("info_panel_toggle"))
+    egui::Area::new(egui::Id::unique("info_panel_toggle"))
         .fixed_pos(egui::pos2(x, y))
         .pivot(egui::Align2::RIGHT_TOP)
         .order(egui::Order::Foreground)
@@ -357,7 +357,7 @@ fn valuation_window(
 ) {
     if !state.valuation_open {
         // Small affordance tab visible when the popup is closed.
-        egui::Area::new(egui::Id::new("valuation_toggle_area"))
+        egui::Area::new(egui::Id::unique("valuation_toggle_area"))
             .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(8.0, -8.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -576,7 +576,7 @@ fn compute_left_panel_width(ctx: &egui::Context, gs: &powergrid_core::GameStateV
     // Overhead: card inner margin (6*2=12) + frame stroke (~2) + scrollbar (~16) + extra padding (~14)
     const OVERHEAD: f32 = 44.0;
 
-    let style = ctx.style();
+    let style = ctx.global_style();
     // Approximate monospace char width as 0.6 × font size (accurate for typical monospace fonts).
     let mono_char_w = style
         .text_styles
@@ -637,7 +637,7 @@ fn compute_left_panel_height(ctx: &egui::Context, gs: &powergrid_core::GameState
         .player_order
         .iter()
         .map(|pid| {
-            ctx.data(|d| d.get_temp::<f32>(egui::Id::new(("pcard_h_nat", *pid))))
+            ctx.data(|d| d.get_temp::<f32>(egui::Id::unique(("pcard_h_nat", *pid))))
                 .unwrap_or(left_panel::DEFAULT_H)
         })
         .sum();
@@ -673,7 +673,7 @@ fn floating_action_panel(
         return;
     }
 
-    egui::Area::new(egui::Id::new("floating_action_panel"))
+    egui::Area::new(egui::Id::unique("floating_action_panel"))
         .anchor(egui::Align2::RIGHT_CENTER, egui::vec2(-CORNER_MARGIN, 0.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -726,7 +726,7 @@ fn buy_cart_panel(
 
     let y_offset = -(CORNER_MARGIN + state.resource_market_height + STACK_GAP);
 
-    egui::Area::new(egui::Id::new("buy_cart_panel"))
+    egui::Area::new(egui::Id::unique("buy_cart_panel"))
         .anchor(
             egui::Align2::RIGHT_BOTTOM,
             egui::vec2(-CORNER_MARGIN, y_offset),
@@ -757,13 +757,11 @@ fn bottom_info_panel(
     state: &mut AppState,
     gs: &powergrid_core::GameStateView,
 ) {
-    #[allow(deprecated)]
-    let panel_w = (ctx.screen_rect().width() * 0.5).max(320.0);
+    let panel_w = (ctx.content_rect().width() * 0.5).max(320.0);
 
     // Hangs directly under the plant market overlay, right-aligned — the same
     // corner the `[ ▼ INFO ]` toggle (`info_panel_toggle`) occupies when closed.
-    #[allow(deprecated)]
-    let x = ctx.screen_rect().right() - CORNER_MARGIN;
+    let x = ctx.content_rect().right() - CORNER_MARGIN;
     let y = state.plant_market_bottom + FLOAT_GAP;
 
     egui::Window::new("info_panel")

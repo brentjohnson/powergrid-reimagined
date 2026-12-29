@@ -63,7 +63,7 @@ pub(super) fn resource_market_overlay(
         replenishment_amounts(gs.step, gs.players.len())
     };
 
-    egui::Area::new(egui::Id::new("resource_market_overlay"))
+    egui::Area::new(egui::Id::unique("resource_market_overlay"))
         .anchor(Align2::RIGHT_BOTTOM, egui::vec2(-8.0, -8.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {

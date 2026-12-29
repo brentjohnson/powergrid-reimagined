@@ -13,14 +13,14 @@ use crate::{
 use super::helpers::{color_label, neon_button};
 use super::UiAction;
 
-pub(super) fn local_setup_screen(ctx: &egui::Context, state: &mut AppState, action: &mut UiAction) {
+pub(super) fn local_setup_screen(root: &mut egui::Ui, state: &mut AppState, action: &mut UiAction) {
     egui::CentralPanel::default()
         .frame(
             egui::Frame::NONE
                 .fill(theme::BG_DEEP)
                 .inner_margin(egui::Margin::same(0)),
         )
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             theme::draw_backdrop(ui);
             ui.vertical_centered(|ui| {
                 ui.add_space(80.0);

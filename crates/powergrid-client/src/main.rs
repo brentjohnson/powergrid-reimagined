@@ -68,7 +68,8 @@ impl PowerGridApp {
 }
 
 impl eframe::App for PowerGridApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &root.ctx().clone();
         // Per-frame polling: drain background thread results before drawing.
         state::process_auth_events(&mut self.state);
         ws::process_ws_events(&mut self.state, self.ws.as_ref());
@@ -123,7 +124,7 @@ impl eframe::App for PowerGridApp {
         }
 
         // Draw UI and collect deferred actions.
-        let action = ui::ui_system(ctx, &mut self.state, self.ws.as_ref());
+        let action = ui::ui_system(root, &mut self.state, self.ws.as_ref());
 
         // Apply side-effects after the egui pass.
         match action {

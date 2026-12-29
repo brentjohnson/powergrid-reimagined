@@ -46,7 +46,7 @@ pub async fn handle_socket(
 
     let send_task = tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
-            if sink.send(Message::Text(msg)).await.is_err() {
+            if sink.send(Message::Text(msg.into())).await.is_err() {
                 break;
             }
         }

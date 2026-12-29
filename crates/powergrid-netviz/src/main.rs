@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use eframe::egui;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Stroke, Vec2};
-use rand::Rng;
+use rand::RngExt;
 
 use action_labels::action_label;
 use game::{GameConfig, GameDriver};
@@ -333,7 +333,7 @@ impl NetViz {
             return;
         };
         let Some(game) = &mut self.game else { return };
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         if let Some(action_id) = sample_masked(&trace.logits, &mask, &mut rng) {
             if let Err(e) = game.step_inspected_macro(action_id as u16) {
                 self.status = format!("action error: {e}");
@@ -516,9 +516,9 @@ impl NetViz {
                 self.obs.iter_mut().for_each(|v| *v = 0.0);
             }
             if ui.button("Randomize").clicked() {
-                let mut rng = rand::thread_rng();
+                let mut rng = rand::rng();
                 for v in &mut self.obs {
-                    *v = rng.gen::<f32>();
+                    *v = rng.random::<f32>();
                 }
             }
         });
@@ -1026,7 +1026,7 @@ fn draw_tooltip(painter: &egui::Painter, anchor: Pos2, text: &str) {
 // ---------------------------------------------------------------------------
 
 impl eframe::App for NetViz {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let trace = self.policy.forward_trace(&self.obs);
         // Clone (not borrow) so `baseline` doesn't alias `self` while we hold
         // `&mut self` for the panel-rendering calls below.
@@ -1038,7 +1038,7 @@ impl eframe::App for NetViz {
         };
         let (obs_size, hidden, n_actions) = self.policy.dims();
 
-        egui::TopBottomPanel::top("title").show(ctx, |ui| {
+        egui::Panel::top("title").show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("Power Grid RL Policy Inspector").strong());
                 ui.separator();
@@ -1050,10 +1050,10 @@ impl eframe::App for NetViz {
             });
         });
 
-        egui::SidePanel::left("inputs")
-            .min_width(320.0)
-            .max_width(420.0)
-            .show(ctx, |ui| {
+        egui::Panel::left("inputs")
+            .min_size(320.0)
+            .max_size(420.0)
+            .show(root, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     self.show_game_panel(ui);
                     ui.heading("Observation inputs");
@@ -1061,15 +1061,15 @@ impl eframe::App for NetViz {
                 });
             });
 
-        egui::SidePanel::right("outputs")
-            .min_width(340.0)
-            .max_width(440.0)
-            .show(ctx, |ui| {
+        egui::Panel::right("outputs")
+            .min_size(340.0)
+            .max_size(440.0)
+            .show(root, |ui| {
                 ui.heading("Selection & outputs");
                 self.show_outputs(ui, &trace, baseline);
             });
 
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(root, |ui| {
             self.show_network(ui, &trace, baseline);
         });
     }

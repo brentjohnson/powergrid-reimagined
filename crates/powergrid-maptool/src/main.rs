@@ -806,21 +806,21 @@ impl MapEditor {
 // ---------------------------------------------------------------------------
 
 impl eframe::App for MapEditor {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::SidePanel::left("controls")
-            .min_width(260.0)
-            .max_width(320.0)
-            .show(ctx, |ui| {
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::Panel::left("controls")
+            .min_size(260.0)
+            .max_size(320.0)
+            .show(root, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     self.show_left_panel(ui);
                 });
             });
 
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+        egui::Panel::bottom("status").show(root, |ui| {
             ui.label(egui::RichText::new(&self.status).small());
         });
 
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(root, |ui| {
             self.show_canvas(ui);
         });
     }

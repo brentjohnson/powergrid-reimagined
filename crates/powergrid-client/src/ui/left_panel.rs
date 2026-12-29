@@ -183,7 +183,8 @@ pub(super) fn left_panel_contents(ui: &mut Ui, gs: &GameStateView, my_id: Player
     let full_w = ui.available_width();
 
     // Previous order — used to detect position changes.
-    let prev_order: Option<Vec<PlayerId>> = ctx.data(|d| d.get_temp(Id::new("pcard_prev_order")));
+    let prev_order: Option<Vec<PlayerId>> =
+        ctx.data(|d| d.get_temp(Id::unique("pcard_prev_order")));
 
     let mut target_y = 0.0_f32;
     let mut any_animating = false;
@@ -196,10 +197,10 @@ pub(super) fn left_panel_contents(ui: &mut Ui, gs: &GameStateView, my_id: Player
 
         // ── Animated height ───────────────────────────────────────────────────
         // Snap on first appearance (no cached measurement yet), then ease on change.
-        let h_nat_opt: Option<f32> = ctx.data(|d| d.get_temp(Id::new(("pcard_h_nat", *pid))));
+        let h_nat_opt: Option<f32> = ctx.data(|d| d.get_temp(Id::unique(("pcard_h_nat", *pid))));
         let h_nat = h_nat_opt.unwrap_or(DEFAULT_H);
         let h_dur = if h_nat_opt.is_some() { HEIGHT_DUR } else { 0.0 };
-        let h_anim = ctx.animate_value_with_time(Id::new(("pcard_h", *pid)), h_nat, h_dur);
+        let h_anim = ctx.animate_value_with_time(Id::unique(("pcard_h", *pid)), h_nat, h_dur);
         if (h_anim - h_nat).abs() > 0.5 {
             any_animating = true;
         }
@@ -215,18 +216,18 @@ pub(super) fn left_panel_contents(ui: &mut Ui, gs: &GameStateView, my_id: Player
         if i_old.map(|o| o != i_new).unwrap_or(false) {
             // Card changed position: displacement = distance from old rendered Y to new slot.
             let last_y: f32 = ctx
-                .data(|d| d.get_temp(Id::new(("pcard_last_y", *pid))))
+                .data(|d| d.get_temp(Id::unique(("pcard_last_y", *pid))))
                 .unwrap_or(slot_top);
-            ctx.data_mut(|d| d.insert_temp(Id::new(("pcard_reord_d", *pid)), last_y - slot_top));
-            ctx.data_mut(|d| d.insert_temp(Id::new(("pcard_reord_t0", *pid)), now));
+            ctx.data_mut(|d| d.insert_temp(Id::unique(("pcard_reord_d", *pid)), last_y - slot_top));
+            ctx.data_mut(|d| d.insert_temp(Id::unique(("pcard_reord_t0", *pid)), now));
         }
 
         // ── Reorder glide (decays to zero over SLIDE_DUR) ─────────────────────
         let reord_d: f32 = ctx
-            .data(|d| d.get_temp(Id::new(("pcard_reord_d", *pid))))
+            .data(|d| d.get_temp(Id::unique(("pcard_reord_d", *pid))))
             .unwrap_or(0.0);
         let reord_t0: f32 = ctx
-            .data(|d| d.get_temp(Id::new(("pcard_reord_t0", *pid))))
+            .data(|d| d.get_temp(Id::unique(("pcard_reord_t0", *pid))))
             .unwrap_or(now - SLIDE_DUR - 1.0); // default: fully expired
         let t_frac = ((now - reord_t0) / SLIDE_DUR).clamp(0.0, 1.0);
         let glide = reord_d * (1.0 - smoothstep(t_frac));
@@ -236,7 +237,7 @@ pub(super) fn left_panel_contents(ui: &mut Ui, gs: &GameStateView, my_id: Player
         }
 
         // Remember rendered Y so the next reorder can compute the right displacement.
-        ctx.data_mut(|d| d.insert_temp(Id::new(("pcard_last_y", *pid)), rendered_y));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(("pcard_last_y", *pid)), rendered_y));
 
         // ── Draw card at animated position, clipped to h_anim ────────────────
         // Clipping ensures growing content does not visually bleed into the next
@@ -254,12 +255,15 @@ pub(super) fn left_panel_contents(ui: &mut Ui, gs: &GameStateView, my_id: Player
 
         // Cache the natural (unclipped) height for the next frame's layout.
         ctx.data_mut(|d| {
-            d.insert_temp(Id::new(("pcard_h_nat", *pid)), resp.response.rect.height())
+            d.insert_temp(
+                Id::unique(("pcard_h_nat", *pid)),
+                resp.response.rect.height(),
+            )
         });
     }
 
     // Persist order for next-frame change detection.
-    ctx.data_mut(|d| d.insert_temp(Id::new("pcard_prev_order"), order.clone()));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("pcard_prev_order"), order.clone()));
 
     // Ensure the ScrollArea always reserves the full stacked content height.
     let needed_bottom = origin.y + target_y;

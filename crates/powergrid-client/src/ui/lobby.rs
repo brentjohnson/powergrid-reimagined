@@ -15,7 +15,7 @@ use crate::{
 use super::helpers::{color_label, send, send_lobby};
 
 pub(super) fn lobby_screen(
-    ctx: &egui::Context,
+    root: &mut egui::Ui,
     state: &mut AppState,
     channels: Option<&WsChannels>,
     gs: &GameStateView,
@@ -27,7 +27,7 @@ pub(super) fn lobby_screen(
 
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme::BG_DEEP))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             theme::draw_backdrop(ui);
             ui.vertical_centered(|ui| {
                 ui.add_space(40.0);

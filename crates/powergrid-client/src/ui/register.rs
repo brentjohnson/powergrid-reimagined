@@ -7,14 +7,14 @@ use crate::{
     theme,
 };
 
-pub(super) fn register_screen(ctx: &egui::Context, state: &mut AppState) {
+pub(super) fn register_screen(root: &mut egui::Ui, state: &mut AppState) {
     egui::CentralPanel::default()
         .frame(
             egui::Frame::NONE
                 .fill(theme::BG_DEEP)
                 .inner_margin(egui::Margin::same(0)),
         )
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             theme::draw_backdrop(ui);
             ui.vertical_centered(|ui| {
                 ui.add_space(80.0);

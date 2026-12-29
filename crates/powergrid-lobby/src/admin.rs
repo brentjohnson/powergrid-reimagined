@@ -45,14 +45,14 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 pub fn router(token: Arc<str>) -> Router<AppState> {
     let api = Router::new()
         .route("/admin/api/players", get(list_players))
-        .route("/admin/api/players/:id", get(player_detail))
+        .route("/admin/api/players/{id}", get(player_detail))
         .route(
-            "/admin/api/players/:id/reset-password",
+            "/admin/api/players/{id}/reset-password",
             post(reset_password),
         )
         .route("/admin/api/metrics", get(metrics))
         .route("/admin/api/games", get(recent_games))
-        .route("/admin/api/games/:id", get(game_detail))
+        .route("/admin/api/games/{id}", get(game_detail))
         .layer(middleware::from_fn_with_state(token, check_token));
 
     Router::new()

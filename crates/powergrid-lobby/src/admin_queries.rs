@@ -3,7 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{AssertSqlSafe, FromRow};
 use uuid::Uuid;
 
 use crate::db::Db;
@@ -564,7 +564,7 @@ impl Db {
         let opening_plant_stats = self.plant_history_stats("h.acquisition_order <= 3").await?;
         let transitional_plant_stats = self.plant_history_stats(TRANSITIONAL).await?;
 
-        let transitional_summary: TransitionalSummary = sqlx::query_as(&format!(
+        let transitional_summary: TransitionalSummary = sqlx::query_as(AssertSqlSafe(format!(
             "WITH trans AS ( \
                  SELECT h.*, COALESCE(h.discarded_round, g.rounds + 1) - h.acquired_round \
                             AS rounds_held \
@@ -586,7 +586,7 @@ impl Db {
                         AS avg_finish_without, \
                     (SELECT AVG(n_trans)::float8 FROM seat WHERE finish_position = 1) \
                         AS winner_avg_transitional"
-        ))
+        )))
         .fetch_one(&self.pool)
         .await?;
 
@@ -705,7 +705,7 @@ impl Db {
         &self,
         filter: &str,
     ) -> Result<Vec<PlantHistoryStat>, sqlx::Error> {
-        sqlx::query_as(&format!(
+        sqlx::query_as(AssertSqlSafe(format!(
             "SELECT h.plant_number, MAX(h.kind) AS kind, MAX(h.capacity) AS capacity, \
                     COUNT(*) AS times_owned, \
                     COUNT(*) FILTER (WHERE h.finish_position = 1) AS wins, \
@@ -720,7 +720,7 @@ impl Db {
              WHERE {filter} \
              GROUP BY h.plant_number \
              ORDER BY h.plant_number"
-        ))
+        )))
         .fetch_all(&self.pool)
         .await
     }
