@@ -141,8 +141,12 @@ impl eframe::App for PowerGridApp {
                 self.local = Some(handle);
             }
             UiAction::ExitToMenu => {
-                self.local = None;
+                // Order matters: dropping `ws` fires the local driver's shutdown
+                // signal; dropping `local` then joins the runtime thread. The
+                // reverse order joins a thread that is still waiting for that
+                // signal — a deadlock that froze and then killed the client.
                 self.ws = None;
+                self.local = None;
             }
             UiAction::ToggleFullscreen => {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.state.fullscreen));

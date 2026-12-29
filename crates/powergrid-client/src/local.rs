@@ -171,7 +171,18 @@ async fn local_session_driver(
     // StartGame was applied synchronously in start_local_session; drive the
     // initial bot turns now so the game isn't stuck waiting on a bot before
     // the first human action arrives.
-    drive_bots_with_forwarding(&session_arc, &state_rx, &event_tx, bot_delay).await;
+    if !drive_bots_with_forwarding(
+        &session_arc,
+        &state_rx,
+        &event_tx,
+        bot_delay,
+        &mut shutdown_rx,
+    )
+    .await
+    {
+        info!("Local session driver stopped during bot turns");
+        return;
+    }
     maybe_submit_metrics(&session_arc, &metrics, &mut submitted).await;
 
     loop {
@@ -211,7 +222,17 @@ async fn local_session_driver(
 
         // Drive bots after any human action.
         if acted {
-            drive_bots_with_forwarding(&session_arc, &state_rx, &event_tx, bot_delay).await;
+            if !drive_bots_with_forwarding(
+                &session_arc,
+                &state_rx,
+                &event_tx,
+                bot_delay,
+                &mut shutdown_rx,
+            )
+            .await
+            {
+                break;
+            }
             maybe_submit_metrics(&session_arc, &metrics, &mut submitted).await;
         }
     }
@@ -225,17 +246,22 @@ async fn local_session_driver(
 /// Without this, awaiting `run_bot_pump` blocks the driver task and all
 /// `StateUpdate` messages pile up in `state_rx` until the pump finishes,
 /// making every bot turn invisible until the whole batch lands at once.
+///
+/// Returns `false` if shutdown was signalled mid-pump (the pump is dropped so
+/// leaving a game doesn't wait out a long run of delayed bot turns).
 async fn drive_bots_with_forwarding(
     session_arc: &Arc<Mutex<Session>>,
     state_rx: &crossbeam_channel::Receiver<ServerMessage>,
     event_tx: &Sender<WsEvent>,
     delay: Duration,
-) {
+    shutdown_rx: &mut oneshot::Receiver<()>,
+) -> bool {
     let pump = run_bot_pump(Arc::clone(session_arc), delay);
     tokio::pin!(pump);
     loop {
         tokio::select! {
             _ = &mut pump => break,
+            _ = &mut *shutdown_rx => return false,
             _ = tokio::time::sleep(Duration::from_millis(16)) => {
                 for msg in state_rx.try_iter() {
                     let _ = event_tx.send(WsEvent::MessageReceived(msg));
@@ -246,6 +272,7 @@ async fn drive_bots_with_forwarding(
     for msg in state_rx.try_iter() {
         let _ = event_tx.send(WsEvent::MessageReceived(msg));
     }
+    true
 }
 
 /// If the game has ended and we haven't reported it yet, build the standings

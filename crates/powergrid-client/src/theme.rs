@@ -125,21 +125,28 @@ pub fn apply(ctx: &egui::Context) {
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_MID);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(2);
 
+    // Every interactive state uses the SAME bg_stroke width (1.0). egui 0.38
+    // shrinks a button's inner margin by its state's stroke width to avoid a
+    // layout shift, but `Button::stroke(..)` overrides (neon_button etc.) then
+    // replace that stroke with a fixed width — so differing per-state widths
+    // made buttons resize on hover (and flicker hover/not-hover at the edge).
+    // Hover/press feedback comes from color only.
+
     // Hovered
     visuals.widgets.hovered.bg_fill = BG_HOVER;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.5_f32, NEON_CYAN_DIM);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, NEON_CYAN_DIM);
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, NEON_CYAN);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(2);
 
     // Active (clicked / focused)
     visuals.widgets.active.bg_fill = BG_ACTIVE;
-    visuals.widgets.active.bg_stroke = Stroke::new(2.0_f32, NEON_CYAN);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, NEON_CYAN);
     visuals.widgets.active.fg_stroke = Stroke::new(2.0_f32, Color32::WHITE);
     visuals.widgets.active.corner_radius = CornerRadius::same(2);
 
     // Open (dropdown open state)
     visuals.widgets.open.bg_fill = BG_HOVER;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.5_f32, NEON_CYAN_DIM);
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, NEON_CYAN_DIM);
     visuals.widgets.open.fg_stroke = Stroke::new(1.5_f32, NEON_CYAN);
     visuals.widgets.open.corner_radius = CornerRadius::same(2);
 
